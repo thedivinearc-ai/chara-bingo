@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" href="assets/detective-normal.webp" />
+    <title>人物当て</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet" />
+    <style>
+:root{
+  --bg:#10131c; --bg2:#171c2a; --surface:#1d2334; --surface2:#232a40;
+  --ink:#ece7db; --muted:#a7adbd; --line:#3a4258; --gold:#c9a86a; --gold2:#e3c98f; --dark:#141824;
+  --bubble:#212840; --chip:#1a2032;
+  --bgtint1:rgba(16,19,28,.86); --bgtint2:rgba(23,28,42,.92);
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --bg:#efe9dd; --bg2:#e7dfcf; --surface:#faf7f0; --surface2:#f3eee2;
+    --ink:#2a2c33; --muted:#6d7280; --line:#cfc4ab;
+    --gold:#9a7d43; --gold2:#7d6534; --dark:#efe9dd;
+    --bubble:#fffdf7; --chip:#f1ebdd;
+    --bgtint1:rgba(239,233,221,.90); --bgtint2:rgba(231,223,207,.94);
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN",sans-serif;
+  background-color:var(--bg);
+  background-image:linear-gradient(180deg,var(--bgtint1) 0%,var(--bgtint2) 100%),url("assets/bg-office.webp");
+  background-size:auto,cover;
+  background-position:center,center top;
+  background-attachment:scroll,fixed;
+  background-repeat:no-repeat;
+  color:var(--ink); min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+}
+.stars{position:fixed; inset:0; pointer-events:none;
+  background-image:radial-gradient(rgba(201,168,106,.13) 1px, transparent 1.4px);
+  background-size:26px 26px; opacity:.28;}
+.wrap{max-width:680px; margin:0 auto; padding:28px 18px 56px; position:relative}
+h1{
+  font-family:"Shippori Mincho",serif; font-weight:800; letter-spacing:.14em;
+  font-size:1.7rem; text-align:center; margin:10px 0 6px; color:var(--ink);
+}
+h1::after{content:""; display:block; width:64px; height:1px; background:var(--gold); margin:12px auto 0}
+.sub{text-align:center; color:var(--muted); font-size:.92rem; line-height:1.7; margin:10px 0}
+.stage{display:flex; gap:18px; align-items:flex-start; background:var(--surface);
+  border:1px solid var(--line); border-radius:6px; padding:18px; margin:16px 0}
+.detective{flex:0 0 auto}
+.detective img{height:230px; width:auto; display:block; object-fit:contain;
+  background:#ede8dd; padding:6px; border:1px solid var(--gold); border-radius:4px}
+.detective.hero img{height:300px}
+.detective.bob img{animation:bob 5.5s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@media (prefers-reduced-motion: reduce){.detective.bob img{animation:none}}
+.detective img.pop{animation:pop .35s ease}
+@keyframes pop{0%{transform:scale(.96)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion: reduce){.detective img.pop{animation:none}}
+.bubble{flex:1; position:relative; background:var(--bubble); border:1px solid var(--line);
+  border-radius:6px; padding:14px 16px; min-height:110px}
+.bubble::before,.bubble::after{display:none}
+.bubble .who{font-family:"Shippori Mincho",serif; font-weight:800; letter-spacing:.1em;
+  color:var(--gold); font-size:.85rem; margin-bottom:6px}
+.bubble .react{color:var(--gold2); font-size:.85rem; min-height:1.2em; margin-bottom:2px}
+.bubble .say{font-size:1.02rem; line-height:1.75}
+.bubble .say.small{font-size:.94rem}
+.status{display:flex; gap:8px; flex-wrap:wrap; margin:14px 0 8px}
+.chip{background:var(--chip); border:1px solid var(--line); border-radius:3px;
+  padding:6px 12px; font-size:.85rem; color:var(--muted)}
+.chip b{color:var(--gold2); font-size:1rem; margin:0 2px}
+.meter{height:5px; background:var(--surface2); border-radius:3px; overflow:hidden; margin-bottom:8px}
+.meter i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--gold),var(--gold2)); transition:width .4s ease}
+.answers{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0 6px}
+.answers button{
+  font:inherit; font-weight:700; letter-spacing:.05em; cursor:pointer;
+  padding:14px 10px; border-radius:4px; border:1px solid var(--line);
+  background:var(--surface); color:var(--ink); transition:border-color .15s, background .15s;
+}
+.answers button:active{transform:translateY(1px)}
+.answers .yes{border-color:var(--gold); color:var(--gold2)}
+.answers .no{color:var(--muted)}
+.answers .maybe{color:var(--ink)}
+.answers .unknown{grid-column:1 / -1; color:var(--muted)}
+.tools{display:flex; gap:10px; margin:10px 0}
+.tools button,.ghost-btn{
+  font:inherit; font-size:.85rem; cursor:pointer; background:none; color:var(--muted);
+  border:1px solid var(--line); border-radius:3px; padding:8px 12px;
+}
+.big-btn{
+  display:block; width:100%; font:inherit; font-weight:900; letter-spacing:.12em;
+  cursor:pointer; padding:16px; margin:14px 0 10px; border:none; border-radius:4px;
+  background:linear-gradient(180deg,var(--gold2),var(--gold)); color:#1c1a14; font-size:1.05rem;
+}
+.big-btn:active{transform:translateY(1px)}
+.sub-btn{
+  display:block; width:100%; font:inherit; font-weight:700; letter-spacing:.08em;
+  cursor:pointer; padding:13px; margin:8px 0; border-radius:4px;
+  background:none; color:var(--gold2); border:1px solid var(--gold);
+}
+.card{background:var(--surface); border:1px solid var(--gold); border-radius:6px;
+  padding:22px 20px; text-align:center; margin:16px 0}
+.card .work{color:var(--muted); letter-spacing:.14em; font-size:.85rem}
+.card .name{font-family:"Shippori Mincho",serif; font-size:1.65rem; font-weight:800; margin:8px 0 4px}
+.card .epithet{display:inline-block; margin-top:6px; padding:4px 12px; border:1px solid var(--gold);
+  border-radius:3px; color:var(--gold2); font-size:.88rem; letter-spacing:.05em}
+.card dl{margin:16px 0 0; text-align:left}
+.card dt{color:var(--gold); font-size:.8rem; letter-spacing:.12em; margin-top:12px}
+.card dd{margin:4px 0 0; font-size:1rem; line-height:1.7}
+.cand-tools{margin:14px 0}
+.cand-tools input{
+  width:100%; font:inherit; padding:12px 14px; border-radius:4px;
+  border:1px solid var(--line); background:var(--surface); color:var(--ink);
+}
+.work-group{font-family:"Shippori Mincho",serif; font-weight:800; letter-spacing:.1em;
+  color:var(--gold2); margin:20px 0 8px; border-bottom:1px solid var(--line); padding-bottom:6px}
+.cand-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.cand-grid button{
+  font:inherit; cursor:pointer; padding:11px 8px; border-radius:4px;
+  border:1px solid var(--line); background:var(--surface); color:var(--ink);
+}
+.cand-grid button:active{border-color:var(--gold)}
+.report{background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:18px; margin:18px 0}
+.report h2{font-family:"Shippori Mincho",serif; font-size:1.1rem; letter-spacing:.08em; margin:0 0 8px}
+.report p{color:var(--muted); font-size:.88rem; line-height:1.7}
+.report label{display:block; font-size:.88rem; font-weight:700; margin:14px 0 6px}
+.report label .req{color:#c96a6a; font-size:.78rem}
+.report input,.report textarea{
+  width:100%; font:inherit; padding:11px 12px; border-radius:4px;
+  border:1px solid var(--line); background:var(--bg); color:var(--ink);
+}
+.report textarea{resize:vertical}
+.report .err{color:#e08a8a; font-size:.88rem; margin-top:10px}
+.report .copied{color:var(--gold2); font-size:.88rem; margin-top:8px; min-height:1.2em}
+.hidden{display:none !important}
+.note{color:var(--muted); font-size:.85rem; line-height:1.8}
+.history{margin-top:18px; font-size:.85rem; color:var(--muted); line-height:1.8}
+.history div{border-bottom:1px dotted var(--line); padding:4px 0}
+.history b{color:var(--ink); font-weight:500}
+@media (max-width:560px){
+  .stage{flex-direction:column; align-items:center}
+  .bubble{width:100%}
+  .detective.hero img{height:250px}
+  .detective img{height:200px}
+}
+
+.muse-promo{margin:26px 0 0;padding:16px 18px;background:var(--surface);border:1px solid var(--gold);border-radius:6px;text-align:left}
+.muse-promo .mp-title{font-family:"Shippori Mincho",serif;font-weight:800;color:var(--gold2);margin:0 0 8px;letter-spacing:.06em}
+.muse-promo p{margin:6px 0;line-height:1.7}
+.muse-promo a{color:var(--gold2);text-decoration:none;border-bottom:1px solid var(--gold)}
+.muse-promo .invite-code{margin-top:10px;padding:10px 12px;border:1px dashed var(--gold);border-radius:4px;background:var(--surface2);text-align:center;font-weight:700;letter-spacing:.08em}
+</style>
+    <!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-KHNL1YNYZ7"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-KHNL1YNYZ7');
+</script>
+</head>
+  <body>
+    <div class="stars"></div>
+    <main class="wrap">
+      <h1>人物当て</h1>
+      <p class="sub">名探偵が、あなたの頭の中の人物を推理で当ててみせる。</p>
+
+      <!-- ===== START ===== -->
+      <section id="scr-start">
+        <div class="stage">
+          <div class="detective hero bob"><img id="detective-start" src="assets/detective-normal.webp" alt="名探偵" /></div>
+          <div class="bubble">
+            <div class="who">名探偵</div>
+            <div class="say">依頼ね。収録メンバーの中から1人を思い浮かべてください。あとは私の質問に答えるだけでいい。集めた手がかりから、必ず推理で当ててみせます。</div>
+          </div>
+        </div>
+        <p class="sub" id="start-info"></p>
+        <button class="big-btn" id="btn-start">思い浮かべた！ ゲームスタート</button>
+        <button class="sub-btn" id="btn-browse">収録メンバー一覧を見る</button>
+        <p class="note">遊び方：探偵の質問に「はい／たぶんはい／わからない／たぶんいいえ／いいえ」で答えていくと、候補がどんどん絞られていきます。思い浮かべる人物は、必ず一覧の中から選んでください。</p>
+      </section>
+
+      <!-- ===== GAME ===== -->
+      <section id="scr-game" class="hidden">
+        <div class="status">
+          <span class="chip">質問 <b id="st-q">1</b> 問目</span>
+          <span class="chip">候補 <b id="st-cand">0</b> 人</span>
+          <span class="chip">探偵の自信 <b id="st-conf">0</b>%</span>
+        </div>
+        <div class="meter"><i id="meter-bar"></i></div>
+        <div class="stage">
+          <div class="detective bob"><img id="detective-game" src="assets/detective-normal.webp" alt="名探偵" /></div>
+          <div class="bubble">
+            <div class="who">名探偵</div>
+            <div class="react" id="q-react"></div>
+            <div class="say" id="q-text">…</div>
+          </div>
+        </div>
+        <div class="answers" id="answers">
+          <button class="yes" data-a="yes">はい！</button>
+          <button class="maybe" data-a="pyes">たぶん はい</button>
+          <button class="no" data-a="pno">たぶん いいえ</button>
+          <button class="no" data-a="no">いいえ</button>
+          <button class="unknown" data-a="unknown">わからない</button>
+        </div>
+        <div class="tools">
+          <button id="btn-undo">↩ 1つもどる</button>
+          <button id="btn-giveup">あきらめて一覧から選ぶ</button>
+        </div>
+        <div class="history" id="history"></div>
+      </section>
+
+      <!-- ===== GUESS ===== -->
+      <section id="scr-guess" class="hidden">
+        <div class="stage">
+          <div class="detective bob"><img id="detective-guess" src="assets/detective-normal.webp" alt="名探偵" /></div>
+          <div class="bubble">
+            <div class="who">名探偵</div>
+            <div class="say" id="guess-say">推理がまとまったよ…！　あなたが思い浮かべているのは……</div>
+          </div>
+        </div>
+        <div class="card" id="guess-card"></div>
+        <button class="big-btn" id="btn-hit" style="margin-top:14px">🎯 当たり！ すごい！</button>
+        <button class="sub-btn" id="btn-miss">ちがう…</button>
+      </section>
+
+      <!-- ===== PICK (wrong / give up) ===== -->
+      <section id="scr-pick" class="hidden">
+        <div class="stage">
+          <div class="detective"><img id="detective-pick" src="assets/detective-normal.webp" alt="名探偵" /></div>
+          <div class="bubble">
+            <div class="who">名探偵</div>
+            <div class="say small" id="pick-say">むむ…外してしまったみたい。ごめんなさい。本当はどの人だったのか、一覧から教えてもらえますか？</div>
+          </div>
+        </div>
+        <div class="cand-tools">
+          <input type="search" id="pick-search" placeholder="名前でさがす" aria-label="名前でさがす" />
+        </div>
+        <div id="pick-list"></div>
+        <div class="report" id="report-pick"></div>
+        <button class="sub-btn" id="btn-pick-retry">もう一度あそぶ</button>
+      </section>
+
+      <!-- ===== RESULT ===== -->
+      <section id="scr-result" class="hidden">
+        <div class="stage">
+          <div class="detective bob"><img id="detective-result" src="assets/detective-normal.webp" alt="名探偵" /></div>
+          <div class="bubble">
+            <div class="who">名探偵</div>
+            <div class="say" id="result-say">やった、推理的中！</div>
+          </div>
+        </div>
+        <div class="card" id="result-card"></div>
+        <p class="note" id="result-stats"></p>
+        <div id="report-result-wrap" class="hidden"><div class="report" id="report-result"></div></div>
+        <button class="big-btn" id="btn-again" style="margin-top:10px">もう一度あそぶ</button>
+        <button class="sub-btn" id="btn-result-browse">収録メンバー一覧を見る</button>
+      </section>
+
+      <!-- ===== BROWSE ===== -->
+      <section id="scr-browse" class="hidden">
+        <h1 style="font-size:1.25rem">収録メンバー一覧</h1>
+        <p class="sub">この中から1人を思い浮かべてください。名前をタップすると、その人で答え合わせができます（練習モード）。</p>
+        <div class="cand-tools">
+          <input type="search" id="browse-search" placeholder="名前・所属でさがす" aria-label="名前・所属でさがす" />
+        </div>
+        <div id="browse-list"></div>
+        <button class="sub-btn" id="btn-browse-back">もどる</button>
+      </section>
+      <section class="muse-promo" aria-label="Muse紹介">
+        <p class="mp-title">このサイトについて</p>
+        <p>バイブコーディングサイトです（AIが手動で作っています）</p>
+        <p>バイブコーディング＝作りたいものを言葉で伝えるだけで、AIがサイトやアプリを形にしてくれる新しい作り方</p>
+        <p><a href="https://note.com/all_do_it_lab">作り方・活用方法はこちら（note）</a></p>
+        <p><a href="https://muse.ai">Museを始める（無料）</a></p>
+        <p>今なら無料で作れます（2026年12月4日3時時点）</p>
+        <p>招待コードで始めると10億トークン貰えるよ！（10週間分の容量）</p>
+        <!-- MUSE_INVITE_CODE: 招待コード差し替え箇所 -->
+        <p class="invite-code" data-muse-invite-code>招待コード：WXIZEJ ／ 5PX8WJ（どちらを使ってもOK）</p>
+        <p>招待コードの入力先：登録後48時間以内に、アプリは「設定＞Redeem token」、Webは muse.ai の「設定＞一般＞使用量＞招待コードを使う」で入力</p>
+        <p>AI活用note「よく見かけるAI活用、全部試した。」：<a href="https://note.com/all_do_it_lab">noteアカウント</a>／<a href="https://note.com/all_do_it_lab/n/nabe065d599ec">第1弾の無料記事</a></p>
+      </section>
+      <p class="note" style="text-align:center;margin-top:26px"><a href="https://thedivinearc-ai.github.io/chara-bingo" style="color:var(--gold2);text-decoration:none;border-bottom:1px solid var(--gold)">お子様には、小さな名探偵の「キャラ当て」をどうぞ（アニメ・ゲームのキャラクターが中心です）</a></p>
+      <p class="note" style="text-align:right;margin-top:22px">更新時刻：2026/12/04 03:33</p>
+      <p class="note" style="text-align:right">Since 2026/11/27 ／ Web公開：2026/12/01</p>
+    </main>
+
+    <script>
+    "use strict";
+    /* ===== GAイベント送信（安全なラッパー） ===== */
+    function gaEvent(name, params){
+      try {
+        if(typeof gtag === "function"){
+          var p = params || {};
+          p.mode = "celeb";
+          gtag("event", name, p);
+        }
+      } catch(e){ /* gtag未定義等でもゲームを止めない */ }
+    }
+    /* ===== DATA (異名授与式の収集データより) ===== */
+    var CHARS = [{"w": "Xフレンド", "n": "いぬきち", "e": "びわ湖くんの守護者", "p": "LANケーブルが余ってる？その辺の適当なハブ・ルーターに差し込みな！俺は帰る！", "s": "自宅サーバー・レトロPC（PC-98）いじり", "a": "TJX1X2X3"}, {"w": "Xフレンド", "n": "しがないエンジニア", "e": "しがないエンジニア", "p": "そういう男です", "s": "JavaとAWSの心得", "a": "TPCZ6"}, {"w": "Xフレンド", "n": "むむむ！", "e": "わっふるわっふるの人", "p": "わっふるわっふる！！", "s": "インフラ・ネットワークの心得", "a": "TCKX4X5"}, {"w": "Xフレンド", "n": "モル次郎", "e": "わかるofわかるの人", "p": "わかるofわかる", "s": "情シス目線のセキュリティ読み", "a": "TJCX6X7Z6"}, {"w": "Xフレンド", "n": "映シス", "e": "映画好きなSE", "p": "おはようございます 🐺", "s": "映画の感想記録（Filmarks連動）", "a": "TJPMX1"}, {"w": "Xフレンド", "n": "かぶぬし", "e": "円満退園したパンダ", "p": "これオブこれ 🐼", "s": "AI導入支援の仕事観", "a": "TQBUZ8Z9"}, {"w": "Xフレンド", "n": "さくぞー", "e": "まごうことなき技術垢", "p": "私は技術垢です。", "s": "ミラー返し", "a": "TPV"}, {"w": "Xフレンド", "n": "yumi", "e": "終身名誉酒カス", "p": "本業はSEではなく酒カスです", "s": "ココイチ監査", "a": "TNOZ7"}, {"w": "=LOVE", "n": "野口衣織", "e": "イコラブの憑依型パフォーマー", "p": "明るく元気に楽しく！ネガティブは…放送が終わったあと！", "s": "憑依型パフォーマンス", "a": "FGISX8Z2"}, {"w": "=LOVE", "n": "佐々木舞香", "e": "ニートになりたい歌姫", "p": "とくべチュ、して？", "s": "口から音源ボイス", "a": "FGISX8X9Z1"}, {"w": "ソロ歌手", "n": "LiSA", "e": "紅蓮の歌姫", "p": "今日もいい日だっ！", "s": "全力コール＆レスポンス（煽り）", "a": "FGSZ3Z4"}, {"w": "なにわ男子", "n": "大橋和也", "e": "ジャニーズ随一の大食漢", "p": "プリン食べすぎてお尻プリンプリン！なにわ男子のリーダー、大橋和也です！", "s": "大食い", "a": "GISKQDZ5"}];
+        /* 属性キー: F女性 G芸能人 Iアイドルグループ S歌手 T IT・エンジニア界隈 J情シス・社内SE P Java C子ども K関西 Q料理・自炊 D大食い M映画 N酒 Oココイチ Bパンダ U筋トレ V技術垢 X1毎朝の日課 X2びわ湖くん X3レトロPC X4スノボ X5阪神 X6髪の毛 X7新潟 X8声優 X9睡眠 Z1声真似 Z2アニメ趣味 Z3アニソンソロ Z4レコ大 Z5リーダー Z6転職 Z7コミュニティ運営 Z8博士号 Z9 AI導入支援 */
+    var QUESTIONS = [
+      {k:"W", text:function(w){return "その人は『"+w+"』の人ですか？";}},
+      {k:"F", text:"その人は女性ですか？"},
+      {k:"G", text:"その人は、テレビやステージで活躍する芸能人ですか？"},
+      {k:"I", text:"その人は、アイドルグループのメンバーですか？"},
+      {k:"S", text:"その人は、歌うことを仕事にしていますか？"},
+      {k:"T", text:"その人は、ITやエンジニアの仕事・界隈の人ですか？"},
+      {k:"J", text:"その人は、情シスや社内SEのような仕事をしていますか？"},
+      {k:"P", text:"その人は、プログラミング言語のJavaが得意だったり、関わりが深かったりしますか？"},
+      {k:"C", text:"その人には、子どもがいますか？"},
+      {k:"K", text:"その人は、関西に住んでいたり、関西で育ったりしましたか？"},
+      {k:"Q", text:"その人は、料理や自炊が趣味・得意ですか？"},
+      {k:"D", text:"その人は、大食い・食いしん坊として知られていますか？"},
+      {k:"M", text:"その人は、映画好きが看板ですか？"},
+      {k:"N", text:"その人は、お酒（酒カス）が看板ネタですか？"},
+      {k:"O", text:"その人は、カレー（ココイチ）の監査で知られていますか？"},
+      {k:"B", text:"その人は、パンダの人物設定ですか？"},
+      {k:"U", text:"その人は、筋トレ（懸垂）が趣味ですか？"},
+      {k:"V", text:"その人は、「技術垢」を名乗っていますか？"},
+      {k:"X1", text:"その人は、毎朝の日課ポスト（記念日の紹介や朝の挨拶）をしていますか？"},
+      {k:"X2", text:"その人は、びわ湖くん推しですか？"},
+      {k:"X3", text:"その人は、レトロPCや自宅サーバーが趣味ですか？"},
+      {k:"X4", text:"その人は、スノーボードが趣味ですか？"},
+      {k:"X5", text:"その人は、阪神タイガースのファンですか？"},
+      {k:"X6", text:"その人は、髪の毛がないことを自分でネタにしていますか？"},
+      {k:"X7", text:"その人は、新潟県の生まれですか？"},
+      {k:"X8", text:"その人は、声優の仕事もしていますか？"},
+      {k:"X9", text:"その人は、寝ることが大好きですか？"},
+      {k:"Z1", text:"その人は、声真似が得意ですか？"},
+      {k:"Z2", text:"その人は、アニメ・漫画が趣味ですか？"},
+      {k:"Z3", text:"その人は、アニメの主題歌で知られるソロ歌手ですか？"},
+      {k:"Z4", text:"その人は、日本レコード大賞を受賞した曲がありますか？"},
+      {k:"Z5", text:"その人は、グループのリーダーですか？"},
+      {k:"Z6", text:"その人は、最近転職した、または転職を考えていますか？"},
+      {k:"Z7", text:"その人は、Xでコミュニティを運営していますか？"},
+      {k:"Z8", text:"その人は、博士号を持っていますか？"},
+      {k:"Z9", text:"その人は、AI導入支援の仕事をしていますか？"}
+    ];
+    /* ===== 探偵の表情とセリフ ===== */
+    ["normal","smile","thinking","inspired","smug","troubled"].forEach(function(f){
+      var im = new Image(); im.src = "assets/detective-"+f+".webp";
+    });
+    function setFace(id, face){
+      var img = $(id); if(!img) return;
+      var src = "assets/detective-"+face+".webp";
+      if(img.getAttribute("src") !== src) img.setAttribute("src", src);
+      img.classList.remove("pop"); void img.offsetWidth; img.classList.add("pop");
+    }
+    var LINES = {
+      start: [
+        "さあ、捜査開始！　最初の質問だよ。心の準備はいい？",
+        "では推理を始めよう。手がかりを集めて、あなたの頭の中の人を当ててみせる！",
+        "ふむ、事件の匂いがするね。まずは最初の質問から！"
+      ],
+      early: [
+        "ふむふむ…まだ容疑者はたくさんいるね。次はこれ！",
+        "焦らない焦らない。手がかりは少しずつ集まるものだよ。",
+        "ほう…ではこれはどうかな？",
+        "序盤は証拠集めの時間。どんどん答えていってね。"
+      ],
+      mid: [
+        "むむむ…容疑者がだいぶ絞れてきたよ…",
+        "なるほど、なるほど…手がかりをつなげてみよう。",
+        "ふむ…あなた、なかなか手強い証人だね。",
+        "推理が進んできたよ…もう少しで見えてきそう。"
+      ],
+      late: [
+        "見えてきた…！　あと少しだよ！",
+        "ピカッとひらめいた！　これはどうかな？",
+        "容疑者はわずか…逃がさないよ！",
+        "証拠がそろってきた…答えは近い！"
+      ],
+      smug: [
+        "推理がまとまったよ…！　あなたが思い浮かべているのは……",
+        "証拠はそろった！　あなたが思い浮かべているのは……",
+        "もう逃げられないよ。答えは読めた……その人とは……"
+      ],
+      smugRetry: [
+        "今度こそ…！　あなたが思い浮かべているのは……",
+        "むむ、次こそ外さない！　あなたが思い浮かべているのは……"
+      ],
+      sorry: [
+        "ご、ごめん…気を取り直してもう一度聞くね。",
+        "むう…外したか。でも捜査はまだ終わらない！",
+        "ぐぬぬ…次こそ当てる。もう一度手がかりを聞かせて。"
+      ],
+      troubled: [
+        "むむ…外してしまったみたい。ごめんなさい。本当はどの人だったのか、一覧から教えてもらえますか？",
+        "ぐぬぬ…名探偵としたことが…。ごめん、本当の答えを教えてほしいな。",
+        "外したか…面目ない。あなたの思っていた人を教えてもらえますか？"
+      ],
+      win: [
+        "やった、推理的中！　また挑戦してね。",
+        "どうだ、見事でしょう！　この推理力、伊達じゃないよ。",
+        "ふふ、当てちゃったね！　また遊ぼう。"
+      ]
+    };
+    function pickLine(arr){
+      var i;
+      do { i = Math.floor(Math.random()*arr.length); } while(arr.length>1 && arr._last===i);
+      arr._last = i;
+      return arr[i];
+    }
+    function updateDetectiveMood(){
+      var alive = aliveIndices().length;
+      var face, lines;
+      if(state.sorryOnce){ face = "troubled"; lines = LINES.sorry; state.sorryOnce = false; }
+      else if(state.qCount===1){ face = "normal"; lines = LINES.start; }
+      else if(alive>8){ face = "normal"; lines = LINES.early; }
+      else if(alive>4){ face = "thinking"; lines = LINES.mid; }
+      else { face = "inspired"; lines = LINES.late; }
+      setFace("detective-game", face);
+      $("q-react").textContent = pickLine(lines);
+    }
+
+    var state = null;
+    function $(id){return document.getElementById(id);}
+    function show(id){
+      ["scr-start","scr-game","scr-guess","scr-pick","scr-result","scr-browse"].forEach(function(s){
+        $(s).classList.toggle("hidden", s!==id);
+      });
+      window.scrollTo(0,0);
+    }
+    function has(c,k){ return c.a.indexOf(k)>=0; }
+    function esc(s){ return String(s||"").replace(/[&<>"]/g,function(m){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m];}); }
+
+    function cardHTML(c){
+      var h = '<div class="work">『'+esc(c.w)+'』</div><div class="name">'+esc(c.n)+'</div>';
+      if(c.e) h += '<span class="epithet">二つ名：'+esc(c.e)+'</span>';
+      h += '<dl>';
+      if(c.p) h += '<dt>決め台詞</dt><dd>'+esc(c.p)+'</dd>';
+      if(c.s) h += '<dt>得意技</dt><dd>'+esc(c.s)+'</dd>';
+      h += '</dl>';
+      return h;
+    }
+
+    function newGame(){
+      gaEvent("game_start");
+      state = {
+        weights: CHARS.map(function(){return 1;}),
+        contra: CHARS.map(function(){return 0;}),  // 確定回答との矛盾スコア（性別100／作品10／他1）
+        support: CHARS.map(function(){return 0;}), // 「はい／たぶんはい」で一致した回数（裏付けの数）
+        asked: [],       // {k, work, text, ans}
+        history: [],
+        qCount: 0,
+        misses: 0,
+        currentQ: null,
+        removedGuess: -1,
+        sorryOnce: false
+      };
+      reportPreset = null;
+      show("scr-game");
+      nextQuestion();
+    }
+
+    function aliveIndices(){
+      var out=[];
+      state.weights.forEach(function(w,i){ if(w>0.02) out.push(i); });
+      return out;
+    }
+    function topIndex(){
+      var bi=0, bw=-1;
+      state.weights.forEach(function(w,i){ if(w>bw){bw=w;bi=i;} });
+      return bi;
+    }
+    /* 推測候補：確定回答（はい／いいえ）との矛盾スコアが最も小さく、その中で重み最大の人。
+       矛盾スコアは性別100／作品10／その他の属性1で加算するので、
+       「女性ですか？→はい」と答えたのに男性人を当てるような矛盾は起きない。 */
+    function bestIndex(){
+      var bi=0, bc=Infinity, bw=-1;
+      state.weights.forEach(function(w,i){
+        if(w<=0) return;
+        var c = state.contra[i];
+        if(c<bc || (c===bc && w>bw)){ bc=c; bw=w; bi=i; }
+      });
+      return bi;
+    }
+    function totalWeight(){ return state.weights.reduce(function(a,b){return a+b;},0); }
+    /* 残っている全人の中で一番小さい矛盾スコア。
+       確定回答（はい／いいえ）の全部に合う人がいれば0になる。
+       分岐の判定では「>=2」を使う：属性1つ分の小さな答え間違い（スコア1）なら
+       まだ推測を続け、性別・作品級の矛盾や複数の食い違いで初めて「該当者なし」とする。 */
+    function minContra(){
+      var m = Infinity;
+      state.weights.forEach(function(w,i){ if(w>0 && state.contra[i]<m) m = state.contra[i]; });
+      return m===Infinity ? 0 : m;
+    }
+
+    function questionGain(qk, work){
+      // expected split score: prefer questions that divide remaining weight ~50/50
+      var yesW=0, tot=0;
+      state.weights.forEach(function(w,i){
+        if(w<=0.02) return;
+        tot+=w;
+        var v = (qk==="W") ? (CHARS[i].w===work) : has(CHARS[i],qk);
+        if(v) yesW+=w;
+      });
+      if(tot===0) return -1;
+      var p = yesW/tot;
+      if(p<=0.0005 || p>=0.9995) return -1;
+      return 1 - Math.abs(p-0.5)*2; // 1 = perfect split
+    }
+
+    function pickQuestion(){
+      var best=null, bestScore=0.001;
+      var askedWorks = state.asked.filter(function(a){return a.k==="W";}).map(function(a){return a.work;});
+      // work questions
+      var works={};
+      aliveIndices().forEach(function(i){ works[CHARS[i].w]=true; });
+      Object.keys(works).forEach(function(w){
+        if(askedWorks.indexOf(w)>=0) return;
+        var g = questionGain("W", w);
+        if(g>bestScore){ bestScore=g; best={k:"W", work:w, text:QUESTIONS[0].text(w)}; }
+      });
+      // attribute questions
+      QUESTIONS.slice(1).forEach(function(q){
+        if(state.asked.some(function(a){return a.k===q.k;})) return;
+        var g = questionGain(q.k, null);
+        if(g>bestScore){ bestScore=g; best={k:q.k, work:null, text:q.text}; }
+      });
+      return best;
+    }
+
+    function shouldGuess(){
+      var alive = aliveIndices();
+      if(alive.length===0) return false;
+      if(alive.length===1 && state.qCount>=6) return true;
+      var tot = totalWeight(), top = state.weights[bestIndex()]/tot;
+      if(state.qCount>=9 && top>0.7) return true;
+      if(state.qCount>=12 && alive.length<=3 && top>0.55) return true;
+      if(state.qCount>=15 && top>0.45) return true;
+      if(state.qCount>=18) return true;
+      return false;
+    }
+
+    function nextQuestion(){
+      // 確定回答と大きく食い違う状態なら、無理に当てに行かず「該当者なし」へ
+      if(state.asked.length>=4 && minContra()>=2){ showNoMatch("contra"); return; }
+      if(shouldGuess()){ makeGuess(); return; }
+      var q = pickQuestion();
+      if(!q){ makeGuess(); return; }
+      state.currentQ = q;
+      state.qCount++;
+      $("q-text").textContent = q.text;
+      updateDetectiveMood();
+      $("st-q").textContent = state.qCount;
+      var alive = aliveIndices().length;
+      $("st-cand").textContent = alive;
+      var tot = totalWeight();
+      var conf = Math.round(state.weights[bestIndex()]/tot*100);
+      $("st-conf").textContent = conf;
+      $("meter-bar").style.width = Math.min(100, Math.round((1-(alive-1)/(CHARS.length-1))*100)) + "%";
+      renderHistory();
+    }
+
+    function applyAnswer(ans){
+      var q = state.currentQ;
+      if(!q) return;
+      // snapshot for undo
+      state.history.push({weights: state.weights.slice(), contra: state.contra.slice(), support: state.support.slice(), askedLen: state.asked.length, qCount: state.qCount});
+      var factor = {yes:[1,0.35], pyes:[1,0.6], unknown:[1,1], pno:[0.6,1], no:[0.35,1]}[ans];
+      var definite = (ans==="yes" || ans==="no");
+      var contraW = (q.k==="F") ? 100 : (q.k==="W") ? 10 : 1;
+      state.weights = state.weights.map(function(w,i){
+        var v = (q.k==="W") ? (CHARS[i].w===q.work) : has(CHARS[i], q.k);
+        // 確定回答と矛盾する人はスコアを記録する（推測時に避けるため）
+        if(definite && ((ans==="yes") !== v)) state.contra[i] += contraW;
+        // 「はい／たぶんはい」で一致したら裏付けとして数える
+        if((ans==="yes" || ans==="pyes") && v) state.support[i]++;
+        return w * (v ? factor[0] : factor[1]);
+      });
+      var ansLabel = {yes:"はい", pyes:"たぶん はい", unknown:"わからない", pno:"たぶん いいえ", no:"いいえ"}[ans];
+      state.asked.push({k:q.k, work:q.work, text:q.text, ans:ansLabel});
+      nextQuestion();
+    }
+
+    function renderHistory(){
+      var h = state.asked.map(function(a,i){
+        return "<div>"+(i+1)+". <b>"+esc(a.text)+"</b> → "+esc(a.ans)+"</div>";
+      }).join("");
+      $("history").innerHTML = h ? "<div style='font-weight:800;margin-bottom:4px'>これまでの質問</div>"+h : "";
+    }
+
+    function makeGuess(){
+      var idx = bestIndex();
+      // 矛盾スコアが全員2以上＝答えに合う人が収録内にいない（小さな答え間違い1つは許容する）
+      if(minContra()>=2){ showNoMatch("contra"); return; }
+      // 裏付け（はい／たぶんはいの一致）が1つもなく、重みの偏りも弱い＝根拠のない推測はしない
+      if(state.support[idx]===0 && state.weights[idx]/totalWeight()<0.5){ showNoMatch("noinfo"); return; }
+      // 確定回答（はい／いいえ）が1つもない＝「たぶん」だけでは推測しない
+      if(!state.asked.some(function(a){return a.ans==="はい"||a.ans==="いいえ";})){ showNoMatch("noinfo"); return; }
+      state.removedGuess = idx;
+      var c = CHARS[idx];
+      setFace("detective-guess", "smug");
+      $("guess-say").textContent = pickLine(state.misses===0 ? LINES.smug : LINES.smugRetry);
+      $("guess-card").innerHTML = cardHTML(c);
+      show("scr-guess");
+    }
+
+    /* ===== 「該当者なし」分岐：当てに行かず、一覧選択＋外れ報告フォームへ誘導する ===== */
+    function showNoMatch(reason){
+      gaEvent("no_match");
+      setFace("detective-pick", "troubled");
+      $("pick-say").textContent = reason==="contra"
+        ? "むむむ…あなたの答えを全部たどって推理してみたけど、合う人が収録メンバーの中に1人も見つからなかった。思い浮かべていたのは収録外の人か、どこかで答えが食い違ってしまったのかもしれない。本当はどの人だったのか、一覧から教えてもらえますか？　一覧にもいなければ、下のフォームで教えてもらえると助かります！"
+        : "むむむ…決め手になる手がかりが掴めなくて、誰なのか断定できなかった…。ごめんね！　本当はどの人だったのか、一覧から教えてもらえますか？　一覧にもいなければ、下のフォームで教えてもらえると助かります！";
+      $("pick-search").value = "";
+      $("pick-list").innerHTML = renderPickList("");
+      buildReport("report-pick", null);
+      show("scr-pick");
+    }
+
+    function finishGame(c, hit, viaPick){
+      $("result-card").innerHTML = cardHTML(c);
+      setFace("detective-result", hit ? "smile" : "troubled");
+      $("result-say").textContent = hit
+        ? pickLine(LINES.win)
+        : (viaPick ? "なるほど、"+c.n+"だったんだ！　手がかりを集め直して、次は必ず推理で当てるよ！" : pickLine(LINES.win));
+      $("result-stats").textContent = "質問 "+state.qCount+" 問で決着しました。収録メンバーは全 "+CHARS.length+" 人です。";
+      if(reportPreset && !hit){
+        buildReport("report-result", reportPreset);
+        $("report-result-wrap").classList.remove("hidden");
+      } else {
+        $("report-result-wrap").classList.add("hidden");
+      }
+      show("scr-result");
+    }
+
+    /* ===== 外れたときのデータ収集フォーム ===== */
+    var reportPreset = null;
+    function buildReport(prefix, preset){
+      var box = $(prefix);
+      if(!box) return;
+      preset = preset || {};
+      function field(id, label, req, ph){
+        return '<label for="'+prefix+'-'+id+'">'+label+(req ? ' <span class="req">※必須</span>' : '')+'</label>'
+          + '<input type="text" id="'+prefix+'-'+id+'" value="'+esc(preset[id]||"")+'" placeholder="'+ph+'" autocomplete="off" />';
+      }
+      box.innerHTML =
+        '<h2>探偵に正解を教えてあげよう</h2>'
+        + '<p>探偵が当てられなかった人のことを教えてください。教えてもらった情報は、事実確認（ファクトチェック）をして、合っていたらゲームに反映します。名前やメールアドレスなどの個人情報は書かないでください。</p>'
+        + field("name", "正解の人物名", true, "例：yumi")
+        + field("work", "所属・グループ", false, "例：Xフレンド")
+        + field("phrase", "その人の好きな決め台詞", false, "例：本業はSEではなく酒カスです")
+        + field("skill", "その人の好きな技・得意技", false, "例：ココイチ監査")
+        + field("epithet", "知っている二つ名", false, "例：終身名誉酒カス")
+        + '<label for="'+prefix+'-hint">当てるための決め手になりそうな特徴・ヒント</label>'
+        + '<textarea id="'+prefix+'-hint" rows="3" placeholder="例：お酒が大好き、ネギを持ち歩く、関西弁で話す など"></textarea>'
+        + '<div class="err hidden" id="'+prefix+'-err"></div>'
+        + '<button class="big-btn" id="'+prefix+'-make" style="margin-top:14px">報告文をつくる</button>'
+        + '<textarea id="'+prefix+'-out" class="hidden" rows="9" readonly style="margin-top:12px" aria-label="生成された報告文"></textarea>'
+        + '<button class="sub-btn hidden" id="'+prefix+'-copy">報告文をコピーする</button>'
+        + '<div class="copied" id="'+prefix+'-copied"></div>';
+      $(prefix+"-make").addEventListener("click", function(){
+        var name = $(prefix+"-name").value.trim();
+        var err = $(prefix+"-err");
+        if(!name){
+          err.textContent = "正解の人物名を入力してください。";
+          err.classList.remove("hidden");
+          return;
+        }
+        err.classList.add("hidden");
+        gaEvent("report_correct", {chara_name: name});
+        function v(id){ var t = $(prefix+"-"+id).value.trim(); return t || "（未記入）"; }
+        var text = "【人物当て】探偵が外した人の報告\n"
+          + "■ 正解の人物名：" + name + "\n"
+          + "■ 所属・グループ：" + v("work") + "\n"
+          + "■ 好きな決め台詞：" + v("phrase") + "\n"
+          + "■ 好きな技・得意技：" + v("skill") + "\n"
+          + "■ 知っている二つ名：" + v("epithet") + "\n"
+          + "■ 当てるための特徴・ヒント：" + v("hint");
+        var out = $(prefix+"-out");
+        out.value = text;
+        out.classList.remove("hidden");
+        $(prefix+"-copy").classList.remove("hidden");
+        $(prefix+"-copied").textContent = "";
+      });
+      $(prefix+"-copy").addEventListener("click", function(){
+        var out = $(prefix+"-out");
+        function done(){ $(prefix+"-copied").textContent = "コピーしました！　この報告文を送ってください。"; }
+        if(navigator.clipboard && navigator.clipboard.writeText){
+          navigator.clipboard.writeText(out.value).then(done, function(){
+            out.select(); document.execCommand("copy"); done();
+          });
+        } else {
+          out.select(); document.execCommand("copy"); done();
+        }
+      });
+    }
+
+    function renderPickList(filter){
+      var groups = {};
+      CHARS.forEach(function(c,i){
+        if(filter && c.n.indexOf(filter)<0 && c.w.indexOf(filter)<0) return;
+        (groups[c.w] = groups[c.w]||[]).push(i);
+      });
+      var h = "";
+      Object.keys(groups).forEach(function(w){
+        h += '<div class="work-group">『'+esc(w)+'』</div><div class="cand-grid">';
+        groups[w].forEach(function(i){
+          h += '<button data-pick="'+i+'">'+esc(CHARS[i].n)+'</button>';
+        });
+        h += '</div>';
+      });
+      if(!h) h = '<p class="sub">見つかりませんでした。別の言葉でさがしてみてください。</p>';
+      return h;
+    }
+
+    /* ===== events ===== */
+    $("start-info").textContent = "収録メンバー "+CHARS.length+" 人の中から当てます。だいたい8〜12問で決着します。";
+    $("btn-start").addEventListener("click", newGame);
+    $("answers").addEventListener("click", function(e){
+      var b = e.target.closest("button[data-a]");
+      if(b) applyAnswer(b.getAttribute("data-a"));
+    });
+    $("btn-undo").addEventListener("click", function(){
+      var snap = state.history.pop();
+      if(!snap) return;
+      state.weights = snap.weights;
+      state.contra = snap.contra;
+      if(snap.support) state.support = snap.support;
+      state.asked.length = snap.askedLen;
+      state.qCount = snap.qCount;
+      nextQuestion();
+    });
+    $("btn-giveup").addEventListener("click", function(){
+      setFace("detective-pick", "troubled");
+      $("pick-say").textContent = "むむ、降参？　では本当はどの人だったのか、一覧から教えてもらえますか？";
+      $("pick-list").innerHTML = renderPickList("");
+      buildReport("report-pick", null);
+      show("scr-pick");
+    });
+    $("btn-hit").addEventListener("click", function(){
+      gaEvent("guess_hit", {chara_name: CHARS[state.removedGuess].n});
+      finishGame(CHARS[state.removedGuess], true, false);
+    });
+    $("btn-miss").addEventListener("click", function(){
+      gaEvent("guess_miss", {chara_name: CHARS[state.removedGuess].n});
+      state.misses++;
+      if(state.misses>=2 || state.qCount>=18){
+        setFace("detective-pick", "troubled");
+        $("pick-say").textContent = pickLine(LINES.troubled);
+        $("pick-list").innerHTML = renderPickList("");
+        buildReport("report-pick", null);
+        show("scr-pick");
+        return;
+      }
+      // remove guessed char and continue
+      state.weights[state.removedGuess] = 0;
+      state.sorryOnce = true;
+      show("scr-game");
+      nextQuestion();
+    });
+    $("pick-search").addEventListener("input", function(){
+      $("pick-list").innerHTML = renderPickList(this.value.trim());
+    });
+    $("pick-list").addEventListener("click", function(e){
+      var b = e.target.closest("button[data-pick]");
+      if(!b) return;
+      var c = CHARS[+b.getAttribute("data-pick")];
+      reportPreset = {name: c.n, work: c.w};
+      finishGame(c, false, true);
+    });
+    $("btn-pick-retry").addEventListener("click", newGame);
+    $("btn-again").addEventListener("click", newGame);
+    $("btn-browse").addEventListener("click", function(){
+      $("browse-list").innerHTML = renderPickList("");
+      show("scr-browse");
+    });
+    $("btn-result-browse").addEventListener("click", function(){
+      $("browse-list").innerHTML = renderPickList("");
+      show("scr-browse");
+    });
+    $("browse-search").addEventListener("input", function(){
+      $("browse-list").innerHTML = renderPickList(this.value.trim());
+    });
+    $("browse-list").addEventListener("click", function(e){
+      var b = e.target.closest("button[data-pick]");
+      if(!b) return;
+      var c = CHARS[+b.getAttribute("data-pick")];
+      state = {weights:CHARS.map(function(){return 1;}), contra:CHARS.map(function(){return 0;}), support:CHARS.map(function(){return 0;}), asked:[], history:[], qCount:0, misses:0, currentQ:null, removedGuess:-1, sorryOnce:false};
+      reportPreset = null;
+      finishGame(c, false, true);
+      setFace("detective-result", "normal");
+      $("result-say").textContent = c.n+" のカードだよ。ゲームでは探偵がこんな風に推理します！";
+      $("result-stats").textContent = "『"+c.w+"』収録メンバー。ゲームスタートで、この人を思い浮かべて遊んでみてください。";
+    });
+    $("btn-browse-back").addEventListener("click", function(){ show("scr-start"); });
+    </script>
+  </body>
+</html>
